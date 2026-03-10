@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>창의융합설계연구 지도교사 추첨</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', 'Malgun Gothic', sans-serif;
+    background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+    min-height: 100vh;
+    color: #fff;
+    overflow-x: hidden;
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 2rem;
+    margin: 20px 0 10px;
+    background: linear-gradient(90deg, #f9d423, #ff4e50);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    text-align: center;
+    color: #aaa;
+    margin-bottom: 30px;
+    font-size: 0.95rem;
+  }
+
+  /* Phase 1: Teacher Input */
+  #phase-input {
+    max-width: 700px;
+    margin: 0 auto;
+  }
+
+  .input-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .teacher-input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,255,255,0.07);
+    border-radius: 10px;
+    padding: 10px 14px;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+
+  .teacher-input-row label {
+    font-size: 0.85rem;
+    color: #ccc;
+    min-width: 60px;
+  }
+
+  .teacher-input-row input {
+    flex: 1;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 6px;
+    padding: 8px 12px;
+    color: #fff;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.3s;
+  }
+
+  .teacher-input-row input:focus {
+    border-color: #f9d423;
+  }
+
+  .btn {
+    display: block;
+    margin: 0 auto;
+    padding: 14px 40px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #f9d423, #ff4e50);
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(249, 212, 35, 0.3);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 30px rgba(249, 212, 35, 0.5);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* Phase 2: Lottery */
+  #phase-lottery { display: none; }
+
+  .current-teacher-banner {
+    text-align: center;
+    margin: 20px 0;
+    padding: 20px;
+    background: rgba(249, 212, 35, 0.1);
+    border: 2px solid rgba(249, 212, 35, 0.3);
+    border-radius: 16px;
+  }
+
+  .current-teacher-banner .label {
+    font-size: 0.9rem;
+    color: #aaa;
+    margin-bottom: 6px;
+  }
+
+  .current-teacher-banner .name {
+    font-size: 2rem;
+    font-weight: 800;
+    background: linear-gradient(90deg, #f9d423, #ff4e50);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .current-teacher-banner .pick-info {
+    font-size: 0.9rem;
+    color: #ccc;
+    margin-top: 6px;
+  }
+
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 14px;
+    margin: 24px 0;
+    perspective: 1000px;
+  }
+
+  .card {
+    aspect-ratio: 3/4;
+    position: relative;
+    cursor: pointer;
+    transform-style: preserve-3d;
+    transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: 12px;
+  }
+
+  .card.flipped {
+    transform: rotateY(180deg);
+  }
+
+  .card.disabled {
+    cursor: not-allowed;
+    opacity: 0.35;
+    pointer-events: none;
+  }
+
+  .card.taken {
+    cursor: default;
+    pointer-events: none;
+  }
+
+  .card-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    font-weight: 700;
+  }
+
+  .card-front {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    border: 2px solid rgba(255,255,255,0.2);
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+  }
+
+  .card-front:hover {
+    border-color: #f9d423;
+    box-shadow: 0 4px 25px rgba(249, 212, 35, 0.4);
+  }
+
+  .card-front .icon {
+    font-size: 2.5rem;
+    margin-bottom: 8px;
+  }
+
+  .card-front .number {
+    font-size: 1.1rem;
+    color: rgba(255,255,255,0.8);
+  }
+
+  .card-back {
+    transform: rotateY(180deg);
+    border: 2px solid rgba(255,255,255,0.3);
+    text-align: center;
+  }
+
+  .card-back .team-name {
+    font-size: 1rem;
+    margin-bottom: 4px;
+    word-break: keep-all;
+  }
+
+  .card-back .team-topic {
+    font-size: 0.7rem;
+    color: rgba(255,255,255,0.7);
+    word-break: keep-all;
+  }
+
+  .card-back .teacher-name {
+    font-size: 0.75rem;
+    margin-top: 8px;
+    padding: 3px 8px;
+    background: rgba(0,0,0,0.3);
+    border-radius: 20px;
+  }
+
+  /* Category colors */
+  .cat-health { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+  .cat-education { background: linear-gradient(135deg, #3498db, #2980b9); }
+  .cat-tech { background: linear-gradient(135deg, #9b59b6, #8e44ad); }
+  .cat-society { background: linear-gradient(135deg, #e67e22, #d35400); }
+  .cat-environment { background: linear-gradient(135deg, #27ae60, #229954); }
+
+  /* Progress */
+  .progress-bar-container {
+    background: rgba(255,255,255,0.1);
+    border-radius: 20px;
+    height: 8px;
+    margin: 16px 0;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #f9d423, #ff4e50);
+    border-radius: 20px;
+    transition: width 0.5s ease;
+    width: 0%;
+  }
+
+  .progress-text {
+    text-align: center;
+    font-size: 0.85rem;
+    color: #aaa;
+    margin-bottom: 16px;
+  }
+
+  /* Phase 3: Results */
+  #phase-result { display: none; }
+
+  .result-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+  }
+
+  .result-table th, .result-table td {
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+
+  .result-table th {
+    background: rgba(255,255,255,0.08);
+    font-size: 0.85rem;
+    color: #aaa;
+    text-transform: uppercase;
+  }
+
+  .result-table tr:hover td {
+    background: rgba(255,255,255,0.03);
+  }
+
+  .result-table .team-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin: 2px 4px;
+    color: #fff;
+  }
+
+  .btn-secondary {
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.2);
+    margin-top: 10px;
+  }
+
+  .btn-secondary:hover {
+    background: rgba(255,255,255,0.2);
+  }
+
+  /* Confetti */
+  .confetti-piece {
+    position: fixed;
+    width: 10px;
+    height: 10px;
+    top: -10px;
+    opacity: 0;
+    animation: confetti-fall 3s ease-in forwards;
+    z-index: 1000;
+    pointer-events: none;
+  }
+
+  @keyframes confetti-fall {
+    0% { opacity: 1; top: -10px; transform: rotate(0deg) scale(1); }
+    100% { opacity: 0; top: 110vh; transform: rotate(720deg) scale(0.5); }
+  }
+
+  /* Sparkle on card pick */
+  @keyframes card-glow {
+    0% { box-shadow: 0 0 10px rgba(249,212,35,0.5); }
+    50% { box-shadow: 0 0 40px rgba(249,212,35,0.8), 0 0 80px rgba(255,78,80,0.3); }
+    100% { box-shadow: 0 0 10px rgba(249,212,35,0.5); }
+  }
+
+  .card.just-flipped {
+    animation: card-glow 1s ease;
+  }
+
+  .hidden { display: none !important; }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .input-grid { grid-template-columns: 1fr; }
+    .cards-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
+    h1 { font-size: 1.5rem; }
+    .current-teacher-banner .name { font-size: 1.5rem; }
+  }
+
+  .next-teacher-btn {
+    display: block;
+    margin: 20px auto;
+    padding: 12px 30px;
+    font-size: 1rem;
+    font-weight: 700;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+    transition: all 0.3s;
+  }
+
+  .next-teacher-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 25px rgba(102, 126, 234, 0.5);
+  }
+
+  .next-teacher-btn.hidden { display: none; }
+
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>창의융합설계연구 지도교사 추첨</h1>
+  <p class="subtitle">카드를 뒤집어 지도 팀을 확인하세요!</p>
+
+  <!-- Phase 1: Teacher Name Input -->
+  <div id="phase-input">
+    <div class="input-grid" id="teacher-inputs"></div>
+    <button class="btn btn-primary" id="btn-start" onclick="startLottery()">추첨 시작</button>
+  </div>
+
+  <!-- Phase 2: Card Lottery -->
+  <div id="phase-lottery">
+    <div class="progress-bar-container">
+      <div class="progress-bar" id="progress-bar"></div>
+    </div>
+    <p class="progress-text" id="progress-text">0 / 12 교사 배정 완료</p>
+
+    <div class="current-teacher-banner" id="teacher-banner">
+      <div class="label">현재 추첨 교사</div>
+      <div class="name" id="current-teacher-name">-</div>
+      <div class="pick-info" id="pick-info">카드 2장을 선택하세요</div>
+    </div>
+
+    <div class="cards-grid" id="cards-grid"></div>
+
+    <button class="next-teacher-btn hidden" id="btn-next" onclick="nextTeacher()">
+      다음 교사 추첨 &rarr;
+    </button>
+  </div>
+
+  <!-- Phase 3: Results -->
+  <div id="phase-result">
+    <h2 style="text-align:center; margin: 20px 0;">추첨 결과</h2>
+    <table class="result-table" id="result-table">
+      <thead>
+        <tr><th>#</th><th>교사명</th><th>배정 팀</th></tr>
+      </thead>
+      <tbody id="result-body"></tbody>
+    </table>
+    <button class="btn btn-secondary" onclick="resetAll()" style="margin-top:20px;">처음부터 다시하기</button>
+  </div>
+</div>
+
+<script>
+const TEAMS = [
+  { name: '건강1', topic: '건강/의료/스포츠', cat: 'health' },
+  { name: '건강2', topic: '건강/의료/스포츠', cat: 'health' },
+  { name: '교육1', topic: '교육/학습', cat: 'education' },
+  { name: '교육2', topic: '교육/학습', cat: 'education' },
+  { name: '교육3', topic: '교육/학습', cat: 'education' },
+  { name: '기술1', topic: '기술/AI 윤리', cat: 'tech' },
+  { name: '기술2', topic: '기술/AI 윤리', cat: 'tech' },
+  { name: '기술3', topic: '기술/AI 윤리', cat: 'tech' },
+  { name: '기술4', topic: '기술/AI 윤리', cat: 'tech' },
+  { name: '기술5', topic: '기술/AI 윤리', cat: 'tech' },
+  { name: '기술6', topic: '기술/AI 윤리', cat: 'tech' },
+  { name: '기술7', topic: '기술/AI 윤리', cat: 'tech' },
+  { name: '기술8', topic: '기술/AI 윤리', cat: 'tech' },
+  { name: '기술9', topic: '기술/AI 윤리', cat: 'tech' },
+  { name: '기술10', topic: '기술/AI 윤리', cat: 'tech' },
+  { name: '사회1', topic: '사회/문화/역사', cat: 'society' },
+  { name: '사회2', topic: '사회/문화/역사', cat: 'society' },
+  { name: '사회+언어', topic: '사회+언어/소통', cat: 'society' },
+  { name: '환경1', topic: '환경/에너지', cat: 'environment' },
+  { name: '환경2', topic: '환경/에너지', cat: 'environment' },
+  { name: '환경3', topic: '환경/에너지', cat: 'environment' },
+  { name: '환경4', topic: '환경/에너지', cat: 'environment' },
+  { name: '환경5', topic: '환경/에너지', cat: 'environment' },
+  { name: '환경6', topic: '환경/에너지', cat: 'environment' },
+];
+
+const CAT_COLORS = {
+  health: 'cat-health',
+  education: 'cat-education',
+  tech: 'cat-tech',
+  society: 'cat-society',
+  environment: 'cat-environment',
+};
+
+const TEACHER_COUNT = 12;
+let teachers = [];
+let assignments = {}; // teacherName -> [teamName, ...]
+let currentTeacherIdx = 0;
+let picksThisTurn = 0;
+let maxPicksThisTurn = 2;
+let takenTeams = new Set();
+let lotteryOrder = []; // order of teachers for lottery
+let phase = 'input';
+
+// Initialize teacher input fields
+function initInputs() {
+  const grid = document.getElementById('teacher-inputs');
+  grid.innerHTML = '';
+  for (let i = 0; i < TEACHER_COUNT; i++) {
+    const row = document.createElement('div');
+    row.className = 'teacher-input-row';
+    row.innerHTML = `
+      <label>교사 ${i + 1}</label>
+      <input type="text" id="teacher-${i}" placeholder="이름 입력" />
+    `;
+    grid.appendChild(row);
+  }
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startLottery() {
+  // Collect teacher names
+  teachers = [];
+  for (let i = 0; i < TEACHER_COUNT; i++) {
+    const name = document.getElementById(`teacher-${i}`).value.trim();
+    if (!name) {
+      alert(`교사 ${i + 1}의 이름을 입력해주세요.`);
+      return;
+    }
+    if (teachers.includes(name)) {
+      alert(`"${name}" 이름이 중복됩니다. 고유한 이름을 입력해주세요.`);
+      return;
+    }
+    teachers.push(name);
+  }
+
+  // Build lottery order: all teachers in random order
+  lotteryOrder = shuffle(teachers);
+
+  // Switch to lottery phase
+  document.getElementById('phase-input').style.display = 'none';
+  document.getElementById('phase-lottery').style.display = 'block';
+  phase = 'lottery';
+
+  buildCards();
+  currentTeacherIdx = 0;
+  showCurrentTeacher();
+}
+
+function buildCards() {
+  const grid = document.getElementById('cards-grid');
+  grid.innerHTML = '';
+
+  // Shuffle card positions
+  const shuffledTeams = shuffle(TEAMS);
+
+  shuffledTeams.forEach((team, i) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.dataset.team = team.name;
+    card.dataset.index = i;
+
+    card.innerHTML = `
+      <div class="card-face card-front">
+        <div class="icon">?</div>
+        <div class="number">${i + 1}</div>
+      </div>
+      <div class="card-face card-back ${CAT_COLORS[team.cat]}">
+        <div class="team-name">${team.name}</div>
+        <div class="team-topic">${team.topic}</div>
+        <div class="teacher-name"></div>
+      </div>
+    `;
+
+    card.addEventListener('click', () => onCardClick(card, team));
+
+    grid.appendChild(card);
+  });
+}
+
+function showCurrentTeacher() {
+  if (currentTeacherIdx >= lotteryOrder.length) {
+    showResults();
+    return;
+  }
+
+  const teacher = lotteryOrder[currentTeacherIdx];
+  document.getElementById('current-teacher-name').textContent = teacher;
+  picksThisTurn = 0;
+
+  // Determine how many picks this teacher gets
+  const remainingTeachers = lotteryOrder.length - currentTeacherIdx;
+  const remainingTeams = TEAMS.length - takenTeams.size;
+
+  // Normally 2, but last teacher might get remaining
+  maxPicksThisTurn = 2;
+
+  updatePickInfo();
+  enableCards();
+  document.getElementById('btn-next').classList.add('hidden');
+  updateProgress();
+}
+
+function updatePickInfo() {
+  const remaining = maxPicksThisTurn - picksThisTurn;
+  if (remaining > 0) {
+    document.getElementById('pick-info').textContent = `카드 ${remaining}장을 선택하세요`;
+  } else {
+    document.getElementById('pick-info').textContent = '선택 완료!';
+  }
+}
+
+function enableCards() {
+  document.querySelectorAll('.card').forEach(card => {
+    if (!card.classList.contains('flipped')) {
+      card.classList.remove('disabled');
+    }
+  });
+}
+
+function disableCards() {
+  document.querySelectorAll('.card').forEach(card => {
+    if (!card.classList.contains('flipped')) {
+      card.classList.add('disabled');
+    }
+  });
+}
+
+function onCardClick(card, team) {
+  if (card.classList.contains('flipped') || card.classList.contains('disabled')) return;
+  if (picksThisTurn >= maxPicksThisTurn) return;
+
+  const teacher = lotteryOrder[currentTeacherIdx];
+
+  // Flip the card
+  card.classList.add('flipped', 'just-flipped', 'taken');
+  takenTeams.add(team.name);
+
+  // Update teacher name on card back
+  card.querySelector('.teacher-name').textContent = teacher;
+
+  // Record assignment
+  if (!assignments[teacher]) assignments[teacher] = [];
+  assignments[teacher].push(team.name);
+
+  picksThisTurn++;
+  updatePickInfo();
+
+  // Mini confetti burst
+  spawnConfetti(card);
+
+  if (picksThisTurn >= maxPicksThisTurn) {
+    disableCards();
+    // Check if this is the last teacher
+    if (currentTeacherIdx >= lotteryOrder.length - 1) {
+      setTimeout(() => showResults(), 1200);
+    } else {
+      document.getElementById('btn-next').classList.remove('hidden');
+    }
+  }
+}
+
+function nextTeacher() {
+  currentTeacherIdx++;
+  showCurrentTeacher();
+}
+
+function updateProgress() {
+  const doneCount = currentTeacherIdx;
+  const total = TEACHER_COUNT;
+  const pct = (doneCount / total) * 100;
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('progress-text').textContent = `${doneCount} / ${total} 교사 배정 완료`;
+}
+
+function showResults() {
+  // Final progress
+  document.getElementById('progress-bar').style.width = '100%';
+  document.getElementById('progress-text').textContent = `${TEACHER_COUNT} / ${TEACHER_COUNT} 교사 배정 완료`;
+
+  // Big confetti
+  for (let i = 0; i < 60; i++) {
+    setTimeout(() => spawnConfettiRandom(), i * 30);
+  }
+
+  setTimeout(() => {
+    document.getElementById('phase-lottery').style.display = 'none';
+    document.getElementById('phase-result').style.display = 'block';
+    phase = 'result';
+
+    const tbody = document.getElementById('result-body');
+    tbody.innerHTML = '';
+
+    const orderedTeachers = [...lotteryOrder];
+
+    orderedTeachers.forEach((teacher, i) => {
+      const teams = assignments[teacher] || [];
+      const badges = teams.map(t => {
+        const info = TEAMS.find(x => x.name === t);
+        const catClass = info ? CAT_COLORS[info.cat] : '';
+        return `<span class="team-badge ${catClass}">${t}</span>`;
+      }).join(' ');
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${i + 1}</td><td>${teacher}</td><td>${badges}</td>`;
+      tbody.appendChild(tr);
+    });
+  }, 1500);
+}
+
+function resetAll() {
+  teachers = [];
+  assignments = {};
+  currentTeacherIdx = 0;
+  picksThisTurn = 0;
+  takenTeams = new Set();
+  lotteryOrder = [];
+
+  document.getElementById('phase-input').style.display = 'block';
+  document.getElementById('phase-lottery').style.display = 'none';
+  document.getElementById('phase-result').style.display = 'none';
+  document.getElementById('fixed-banner').classList.add('hidden');
+  phase = 'input';
+}
+
+function spawnConfetti(card) {
+  const rect = card.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const colors = ['#f9d423', '#ff4e50', '#667eea', '#27ae60', '#e74c3c', '#3498db'];
+
+  for (let i = 0; i < 15; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.left = (cx + (Math.random() - 0.5) * 100) + 'px';
+    el.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+    el.style.animationDelay = (Math.random() * 0.3) + 's';
+    el.style.animationDuration = (2 + Math.random() * 2) + 's';
+    el.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+    el.style.transform = `rotate(${Math.random() * 360}deg)`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 4000);
+  }
+}
+
+function spawnConfettiRandom() {
+  const colors = ['#f9d423', '#ff4e50', '#667eea', '#27ae60', '#e74c3c', '#3498db', '#9b59b6'];
+  const el = document.createElement('div');
+  el.className = 'confetti-piece';
+  el.style.left = (Math.random() * window.innerWidth) + 'px';
+  el.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+  el.style.animationDelay = '0s';
+  el.style.animationDuration = (2 + Math.random() * 3) + 's';
+  el.style.width = (6 + Math.random() * 10) + 'px';
+  el.style.height = (6 + Math.random() * 10) + 'px';
+  el.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 5000);
+}
+
+// Init
+initInputs();
+</script>
+
+</body>
+</html>
